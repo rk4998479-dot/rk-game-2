@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🍬 Candy Crush - कैंडी क्रश</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        html,body{overflow:hidden;background:#1a0a2e;font-family:'Arial',sans-serif;
+            user-select:none;-webkit-user-select:none;touch-action:none;
+            position:fixed;width:100%;height:100%}
+
+        #gameWrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+        canvas{display:block;touch-action:none;border-radius:12px}
+
+        .screen{position:absolute;top:0;left:0;width:100%;height:100%;
+            display:flex;flex-direction:column;justify-content:center;align-items:center;
+            z-index:100;color:#fff;padding:15px;text-align:center}
+
+        #startScreen{
+            background:linear-gradient(180deg,#2d1b69,#1a0a2e);
+        }
+        #winScreen,#loseScreen{display:none;z-index:200}
+        #winScreen{background:linear-gradient(180deg,rgba(20,60,20,0.95),rgba(10,30,10,0.98))}
+        #loseScreen{background:linear-gradient(180deg,rgba(60,20,20,0.95),rgba(30,10,10,0.98))}
+        #shopScreen{display:none;background:linear-gradient(180deg,rgba(20,20,60,0.97),rgba(10,10,30,0.99))}
+
+        h1{font-size:clamp(28px,7vw,50px);margin-bottom:5px;
+            text-shadow:0 3px 10px rgba(0,0,0,0.5)}
+        .candy-title{
+            background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#ff6b6b);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+            background-size:200% auto;animation:rainbow 3s linear infinite}
+        @keyframes rainbow{to{background-position:200%}}
+
+        .sub{font-size:clamp(12px,3vw,16px);color:#aaa;margin-bottom:15px}
+
+        .btn{padding:12px 30px;font-size:clamp(15px,3.5vw,20px);
+            border:none;border-radius:12px;margin:6px;min-width:160px;
+            letter-spacing:1px;box-shadow:0 4px 15px rgba(0,0,0,0.4);
+            color:#fff;cursor:pointer}
+        .btn:active{transform:scale(0.94);filter:brightness(1.2)}
+        .btn-play{background:linear-gradient(145deg,#6bcb77,#3a8a4a)}
+        .btn-shop{background:linear-gradient(145deg,#ffd93d,#cc9900)}
+        .btn-home{background:linear-gradient(145deg,#4d96ff,#2266cc)}
+        .btn-red{background:linear-gradient(145deg,#ff6b6b,#cc3333)}
+
+        .coin-display{
+            position:absolute;top:8px;right:12px;
+            background:rgba(0,0,0,0.5);border:2px solid #ffd93d;
+            border-radius:20px;padding:5px 14px;z-index:90;
+            font-size:clamp(13px,3vw,16px);color:#ffd93d;font-weight:bold;
+            display:flex;align-items:center;gap:5px}
+
+        .level-select{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+            margin:12px 0;max-width:320px}
+        .lv-btn{width:50px;height:50px;border-radius:10px;
+            background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.15);
+            color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;
+            flex-direction:column;cursor:pointer}
+        .lv-btn.unlocked{border-color:#6bcb77;background:rgba(107,203,119,0.15)}
+        .lv-btn.current{border-color:#ffd93d;background:rgba(255,217,61,0.2);
+            box-shadow:0 0 10px rgba(255,217,61,0.3)}
+        .lv-btn.locked{opacity:0.4}
+        .lv-btn .stars{font-size:8px;color:#ffd93d}
+
+        .score-big{font-size:clamp(32px,7vw,48px);color:#ffd93d;margin:10px 0}
+        .coins-earned{font-size:clamp(24px,5vw,36px);color:#ffd93d;margin:8px 0;
+            animation:coinBounce 0.5s ease}
+        @keyframes coinBounce{
+            0%{transform:scale(0)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+        .reward-box{background:rgba(255,217,61,0.1);border:2px solid #ffd93d;
+            border-radius:12px;padding:15px 30px;margin:10px 0}
+
+        .sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;
+            margin:10px 0;max-width:280px;width:90%}
+        .si{background:rgba(255,255,255,0.06);padding:7px;border-radius:7px}
+        .si .l{font-size:10px;color:#777}
+        .si .v{font-size:16px;color:#ffd93d;font-weight:bold}
+
+        .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+            margin:12px 0;max-width:320px;width:90%}
+        .shop-item{background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.1);
+            border-radius:12px;padding:12px;text-align:center;cursor:pointer}
+        .shop-item:active{transform:scale(0.95);border-color:#ffd93d}
+        .shop-item .si-icon{font-size:30px}
+        .shop-item .si-name{font-size:12px;color:#ccc;margin:4px 0}
+        .shop-item .si-price{font-size:14px;color:#ffd93d;font-weight:bold}
+        .shop-item.owned{border-color:#6bcb77;opacity:0.7}
+
+        .info{margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,0.1);
+            border-radius:10px;background:rgba(0,0,0,0.2);max-width:320px;width:92%}
+        .info p{font-size:clamp(11px,2.5vw,13px);margin:3px 0;color:#999}
+        .info span{color:#ffd93d;font-weight:bold}
+
+        /* Boosters bar */
+        .boosters{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+            display:flex;gap:8px;z-index:90}
+        .boost-btn{width:48px;height:48px;border-radius:50%;
+            background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.2);
+            display:flex;align-items:center;justify-content:center;
+            font-size:22px;position:relative;cursor:pointer}
+        .boost-btn:active{transform:scale(1.1);border-color:#ffd93d}
+        .boost-btn .count{position:absolute;top:-4px;right:-4px;
+            background:#ff4444;color:#fff;font-size:9px;
+            width:16px;height:16px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center}
+
+        .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+            background:rgba(0,0,0,0.85);color:#ffd93d;padding:12px 25px;
+            border-radius:10px;font-size:16px;z-index:300;
+            animation:toastAnim 1.5s forwards;pointer-events:none}
+        @keyframes toastAnim{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}
+            20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
+            30%{transform:translate(-50%,-50%) scale(1)}
+            80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(0.8)}}
+    </style>
+</head>
+<body>
+<div id="gameWrap">
+    <canvas id="c"></canvas>
+</div>
+
+<!-- COIN DISPLAY -->
+<div class="coin-display" id="coinDisplay">🪙 <span id="coinText">0</span></div>
+
+<!-- BOOSTERS -->
+<div class="boosters" id="boosterBar" style="display:none">
+    <div class="boost-btn" onclick="useBooster('hammer')" title="Hammer">🔨<span class="count" id="hammerCount">3</span></div>
+    <div class="boost-btn" onclick="useBooster('shuffle')" title="Shuffle">🔀<span class="count" id="shuffleCount">2</span></div>
+    <div class="boost-btn" onclick="useBooster('bomb')" title="Bomb">💣<span class="count" id="bombCount">1</span></div>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen">
+    <h1 class="candy-title">🍬 CANDY CRUSH</h1>
+    <p class="sub">कैंडी मिलाओ, Points कमाओ, Coins जीतो!</p>
+
+    <div class="level-select" id="levelSelect"></div>
+
+    <button class="btn btn-play" onclick="playLevel()">▶ PLAY खेलो</button>
+    <button class="btn btn-shop" onclick="openShop()">🛒 SHOP दुकान</button>
+
+    <div class="info">
+        <p>📱 <span>Swipe / Drag</span> = कैंडी swap करो</p>
+        <p>🎯 <span>3+ Match</span> = कैंडी फोड़ो</p>
+        <p>⭐ <span>Target Score</span> = लेवल पास करो</p>
+        <p>🪙 <span>+1000 Coins</span> = हर लेवल जीतने पर!</p>
+        <p>💎 <span>Special Candies</span> = 4-5 match पर!</p>
+    </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="winScreen" class="screen">
+    <h1>🎉 लेवल पास!</h1>
+    <div id="winStars" style="font-size:40px;margin:8px 0">⭐⭐⭐</div>
+    <div class="score-big" id="winScore">0</div>
+    <div class="reward-box">
+        <div class="coins-earned" id="coinsEarned">🪙 +1000</div>
+        <p style="color:#aaa;font-size:13px">Coins Added!</p>
+    </div>
+    <div class="sg">
+        <div class="si"><div class="l">🍬 Matches</div><div class="v" id="wMatches">0</div></div>
+        <div class="si"><div class="l">💎 Specials</div><div class="v" id="wSpecials">0</div></div>
+        <div class="si"><div class="l">🔥 Cascades</div><div class="v" id="wCascades">0</div></div>
+        <div class="si"><div class="l">🏆 Best Combo</div><div class="v" id="wCombo">0</div></div>
+    </div>
+    <button class="btn btn-play" onclick="nextLevel()">▶ NEXT LEVEL</button>
+    <button class="btn btn-home" onclick="goHome()">🏠 HOME</button>
+</div>
+
+<!-- LOSE SCREEN -->
+<div id="loseScreen" class="screen">
+    <h1>😢 Moves खत्म!</h1>
+    <p class="sub">Score: <span id="loseScore" style="color:#ffd93d">0</span></p>
+    <p class="sub">Target: <span id="loseTarget" style="color:#ff6b6b">0</span></p>
+    <button class="btn btn-red" onclick="retryLevel()">🔄 RETRY फिर से</button>
+    <button class="btn btn-home" onclick="goHome()">🏠 HOME</button>
+</div>
+
+<!-- SHOP SCREEN -->
+<div id="shopScreen" class="screen">
+    <h1>🛒 SHOP दुकान</h1>
+    <p class="sub">🪙 <span id="shopCoins" style="color:#ffd93d">0</span> Coins</p>
+    <div class="shop-grid" id="shopGrid"></div>
+    <button class="btn btn-home" onclick="closeShop()">← BACK वापस</button>
+</div>
+
+<script>
+// ========== CANVAS ==========
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// Grid size
+const COLS = 8, ROWS = 8;
+let CELL, GRID_X, GRID_Y, GW, GH;
+
+function resize() {
+    let maxW = Math.min(window.innerWidth - 20, 420);
+    let maxH = window.innerHeight - 130;
+    CELL = Math.floor(Math.min(maxW / COLS, maxH / ROWS));
+    if (CELL < 35) CELL = 35;
+    if (CELL > 60) CELL = 60;
+    GW = COLS * CELL;
+    GH = ROWS * CELL;
+    canvas.width = GW + 20;
+    canvas.height = GH + 80;
+    GRID_X = 10;
+    GRID_Y = 70;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ========== GAME DATA ==========
+let coins = parseInt(localStorage.getItem('cc_coins') || '0');
+let maxLevel = parseInt(localStorage.getItem('cc_maxLv') || '1');
+let levelStars = JSON.parse(localStorage.getItem('cc_stars') || '{}');
+let boosters = JSON.parse(localStorage.getItem('cc_boosters') || '{"hammer":3,"shuffle":2,"bomb":1}');
+
+// Shop items
+const SHOP_ITEMS = [
+    { id: 'hammer', name: '🔨 Hammer', desc: 'कोई भी कैंडी तोड़ो', price: 200, icon: '🔨' },
+    { id: 'shuffle', name: '🔀 Shuffle', desc: 'सब कैंडी मिक्स करो', price: 150, icon: '🔀' },
+    { id: 'bomb', name: '💣 Bomb', desc: '3x3 area blast', price: 300, icon: '💣' },
+    { id: 'moves5', name: '🔄 +5 Moves', desc: '5 extra moves', price: 500, icon: '🔄' },
+    { id: 'heart', name: '❤️ Extra Life', desc: 'दुबारा chance', price: 400, icon: '❤️' },
+    { id: 'rainbow', name: '🌈 Rainbow', desc: 'सब एक color तोड़ो', price: 600, icon: '🌈' }
+];
+
+// Candy types
+const CANDY_TYPES = [
+    { id: 0, emoji: '🔴', color: '#ff4444', name: 'Red' },
+    { id: 1, emoji: '🟡', color: '#ffd93d', name: 'Yellow' },
+    { id: 2, emoji: '🟢', color: '#6bcb77', name: 'Green' },
+    { id: 3, emoji: '🔵', color: '#4d96ff', name: 'Blue' },
+    { id: 4, emoji: '🟣', color: '#9b59b6', name: 'Purple' },
+    { id: 5, emoji: '🟠', color: '#ff8c00', name: 'Orange' }
+];
+
+// Level data
+const LEVELS = [];
+for (let i = 1; i <= 30; i++) {
+    LEVELS.push({
+        level: i,
+        target: 800 + i * 400,
+        moves: Math.max(15, 30 - Math.floor(i / 3)),
+        colors: Math.min(6, 4 + Math.floor(i / 5)),
+        bonus: 1000 + Math.floor(i / 5) * 200
+    });
+}
+
+// ========== GAME STATE ==========
+let G = {
+    running: false,
+    level: 1,
+    score: 0,
+    moves: 30,
+    target: 1200,
+    colors: 5,
+    matches: 0,
+    specials: 0,
+    cascades: 0,
+    bestCombo: 0,
+    currentCascade: 0,
+    animating: false,
+    selectedR: -1,
+    selectedC: -1,
+    boosterMode: null,
+    particles: [],
+    scorePopups: [],
+    floatingCoins: []
+};
+
+let grid = [];      // candy type
+let special = [];   // 0=normal, 1=striped-h, 2=striped-v, 3=wrapped, 4=color-bomb
+let animGrid = [];   // animation offsets {x,y,scale,alpha}
+let swapAnim = null;
+let removing = [];
+
+// ========== SAVE/LOAD ==========
+function saveData() {
+    localStorage.setItem('cc_coins', coins);
+    localStorage.setItem('cc_maxLv', maxLevel);
+    localStorage.setItem('cc_stars', JSON.stringify(levelStars));
+    localStorage.setItem('cc_boosters', JSON.stringify(boosters));
+    updateCoinDisplay();
+}
+
+function updateCoinDisplay() {
+    document.getElementById('coinText').textContent = coins;
+}
+
+// ========== LEVEL SELECT ==========
+function buildLevelSelect() {
+    let html = '';
+    for (let i = 1; i <= 30; i++) {
+        let cls = 'lv-btn';
+        if (i <= maxLevel) cls += ' unlocked';
+        if (i > maxLevel) cls += ' locked';
+        let stars = levelStars[i] || 0;
+        let starStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        html += `<div class="${cls}" onclick="selectLevel(${i})" data-lv="${i}">
+            <span>${i}</span>
+            <span class="stars">${i <= maxLevel ? starStr : '🔒'}</span>
+        </div>`;
+    }
+    document.getElementById('levelSelect').innerHTML = html;
+}
+
+let selectedLevel = 1;
+function selectLevel(lv) {
+    if (lv > maxLevel) { showToast('🔒 पहले Level ' + (lv - 1) + ' पास करो!'); return; }
+    selectedLevel = lv;
+    document.querySelectorAll('.lv-btn').forEach(b => b.classList.remove('current'));
+    document.querySelector(`.lv-btn[data-lv="${lv}"]`)?.classList.add('current');
+}
+
+// ========== SHOP ==========
+function openShop() {
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('shopScreen').style.display = 'flex';
+    document.getElementById('shopCoins').textContent = coins;
+    buildShop();
+}
+
+function closeShop() {
+    document.getElementById('shopScreen').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'flex';
+    updateBoosterUI();
+}
+
+function buildShop() {
+    let html = '';
+    SHOP_ITEMS.forEach(item => {
+        let count = boosters[item.id] || 0;
+        html += `<div class="shop-item" onclick="buyItem('${item.id}',${item.price})">
+            <div class="si-icon">${item.icon}</div>
+            <div class="si-name">${item.name}</div>
+            <div style="font-size:10px;color:#888">${item.desc}</div>
+            <div class="si-price">🪙 ${item.price}</div>
+            <div style="font-size:10px;color:#6bcb77">x${count} है</div>
+        </div>`;
+    });
+    document.getElementById('shopGrid').innerHTML = html;
+}
+
+function buyItem(id, price) {
+    if (coins < price) { showToast('🪙 Coins कम हैं!'); return; }
+    coins -= price;
+    boosters[id] = (boosters[id] || 0) + 1;
+    saveData();
+    buildShop();
+    document.getElementById('shopCoins').textContent = coins;
+    showToast(`✅ ${id} खरीदा!`);
+}
+
+function updateBoosterUI() {
+    document.getElementById('hammerCount').textContent = boosters.hammer || 0;
+    document.getElementById('shuffleCount').textContent = boosters.shuffle || 0;
+    document.getElementById('bombCount').textContent = boosters.bomb || 0;
+}
+
+function useBooster(type) {
+    if (!G.running || G.animating) return;
+    if (!boosters[type] || boosters[type] <= 0) {
+        showToast('🪙 Shop से खरीदो!');
+        return;
+    }
+    if (type === 'shuffle') {
+        boosters.shuffle--;
+        shuffleBoard();
+        saveData();
+        updateBoosterUI();
+        showToast('🔀 Shuffle!');
+    } else if (type === 'hammer') {
+        G.boosterMode = 'hammer';
+        showToast('🔨 कैंडी पर टैप करो!');
+    } else if (type === 'bomb') {
+        G.boosterMode = 'bomb';
+        showToast('💣 कहीं भी टैप करो!');
+    }
+}
+
+function showToast(msg) {
+    let t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1600);
+}
+
+// ========== INIT BOARD ==========
+function initBoard() {
+    grid = [];
+    special = [];
+    animGrid = [];
+    removing = [];
+
+    for (let r = 0; r < ROWS; r++) {
+        grid[r] = [];
+        special[r] = [];
+        animGrid[r] = [];
+        for (let c = 0; c < COLS; c++) {
+            grid[r][c] = randCandy();
+            special[r][c] = 0;
+            animGrid[r][c] = { x: 0, y: -CELL * (ROWS - r + Math.random() * 3), scale: 1, alpha: 1 };
+        }
+    }
+
+    // Remove initial matches
+    let safe = 0;
+    while (findMatches().length > 0 && safe < 100) {
+        for (let r = 0; r < ROWS; r++)
+            for (let c = 0; c < COLS; c++)
+                grid[r][c] = randCandy();
+        safe++;
+    }
+}
+
+function randCandy() {
+    return Math.floor(Math.random() * G.colors);
+}
+
+// ========== START GAME ==========
+function playLevel() {
+    startLevel(selectedLevel);
+}
+
+function startLevel(lv) {
+    let lvData = LEVELS[lv - 1];
+    G = {
+        running: true, level: lv,
+        score: 0, moves: lvData.moves,
+        target: lvData.target, colors: lvData.colors,
+        matches: 0, specials: 0, cascades: 0,
+        bestCombo: 0, currentCascade: 0,
+        animating: false, selectedR: -1, selectedC: -1,
+        boosterMode: null, particles: [], scorePopups: [],
+        floatingCoins: []
+    };
+
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('winScreen').style.display = 'none';
+    document.getElementById('loseScreen').style.display = 'none';
+    document.getElementById('shopScreen').style.display = 'none';
+    document.getElementById('boosterBar').style.display = 'flex';
+
+    resize();
+    initBoard();
+    updateBoosterUI();
+    requestAnimationFrame(gameLoop);
+}
+
+function goHome() {
+    G.running = false;
+    document.getElementById('winScreen').style.display = 'none';
+    document.getElementById('loseScreen').style.display = 'none';
+    document.getElementById('boosterBar').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'flex';
+    buildLevelSelect();
+}
+
+function retryLevel() {
+    startLevel(G.level);
+}
+
+function nextLevel() {
+    startLevel(Math.min(30, G.level + 1));
+}
+
+// ========== WIN / LOSE ==========
+function winLevel() {
+    G.running = false;
+    document.getElementById('boosterBar').style.display = 'none';
+
+    let lvData = LEVELS[G.level - 1];
+    let bonus = lvData.bonus;
+
+    // Stars
+    let ratio = G.score / G.target;
+    let stars = ratio >= 2 ? 3 : ratio >= 1.5 ? 2 : 1;
+    let prevStars = levelStars[G.level] || 0;
+    if (stars > prevStars) levelStars[G.level] = stars;
+
+    coins += bonus;
+    if (G.level >= maxLevel) maxLevel = G.level + 1;
+    saveData();
+
+    document.getElementById('winStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('winScore').textContent = '🏆 ' + G.score;
+    document.getElementById('coinsEarned').textContent = '🪙 +' + bonus;
+    document.getElementById('wMatches').textContent = G.matches;
+    document.getElementById('wSpecials').textContent = G.specials;
+    document.getElementById('wCascades').textContent = G.cascades;
+    document.getElementById('wCombo').textContent = G.bestCombo;
+
+    setTimeout(() => {
+        document.getElementById('winScreen').style.display = 'flex';
+        // Coin animation
+        for (let i = 0; i < 20; i++) {
+            setTimeout(() => {
+                G.floatingCoins.push({
+                    x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+                    y: canvas.height / 2,
+                    vy: -3 - Math.random() * 5,
+                    vx: (Math.random() - 0.5) * 4,
+                    life: 60
+                });
+            }, i * 50);
+        }
+    }, 500);
+}
+
+function loseLevel() {
+    G.running = false;
+    document.getElementById('boosterBar').style.display = 'none';
+    document.getElementById('loseScore').textContent = G.score;
+    document.getElementById('loseTarget').textContent = G.target;
+    setTimeout(() => {
+        document.getElementById('loseScreen').style.display = 'flex';
+    }, 500);
+}
+
+// ========== MATCH LOGIC ==========
+function findMatches() {
+    let matches = [];
+
+    // Horizontal
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS - 2; c++) {
+            if (grid[r][c] < 0) continue;
+            let t = grid[r][c];
+            let len = 1;
+            while (c + len < COLS && grid[r][c + len] === t) len++;
+            if (len >= 3) {
+                let m = { cells: [], dir: 'h' };
+                for (let i = 0; i < len; i++) m.cells.push({ r, c: c + i });
+                matches.push(m);
+                c += len - 1;
+            }
+        }
+    }
+
+    // Vertical
+    for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS - 2; r++) {
+            if (grid[r][c] < 0) continue;
+            let t = grid[r][c];
+            let len = 1;
+            while (r + len < ROWS && grid[r + len][c] === t) len++;
+            if (len >= 3) {
+                let m = { cells: [], dir: 'v' };
+                for (let i = 0; i < len; i++) m.cells.push({ r: r + i, c });
+                matches.push(m);
+                r += len - 1;
+            }
+        }
+    }
+
+    return matches;
+}
+
+function processMatches() {
+    let matches = findMatches();
+    if (matches.length === 0) {
+        G.animating = false;
+        if (G.currentCascade > G.bestCombo) G.bestCombo = G.currentCascade;
+        G.currentCascade = 0;
+
+        // Check win/lose
+        if (G.score >= G.target) { winLevel(); return; }
+        if (G.moves <= 0) { loseLevel(); return; }
+
+        // Check if any moves possible
+        if (!hasValidMoves()) shuffleBoard();
+        return;
+    }
+
+    G.animating = true;
+    G.currentCascade++;
+    if (G.currentCascade > 1) G.cascades++;
+
+    let removedSet = new Set();
+    let pts = 0;
+
+    matches.forEach(m => {
+        let len = m.cells.length;
+        let baseScore = len === 3 ? 60 : len === 4 ? 120 : 200;
+        baseScore *= (1 + G.currentCascade * 0.3);
+        pts += Math.round(baseScore);
+        G.matches++;
+
+        // Create special candies
+        if (len === 4) {
+            let mid = m.cells[1];
+            if (!removedSet.has(mid.r + ',' + mid.c)) {
+                special[mid.r][mid.c] = m.dir === 'h' ? 1 : 2; // striped
+                G.specials++;
+            }
+        }
+        if (len >= 5) {
+            let mid = m.cells[2];
+            if (!removedSet.has(mid.r + ',' + mid.c)) {
+                special[mid.r][mid.c] = 4; // color bomb
+                G.specials++;
+            }
+        }
+
+        m.cells.forEach(cell => {
+            let key = cell.r + ',' + cell.c;
+            if (!removedSet.has(key)) {
+                removedSet.add(key);
+
+                // Activate special
+                if (special[cell.r][cell.c] > 0) {
+                    activateSpecial(cell.r, cell.c, removedSet);
+                }
+            }
+        });
+    });
+
+    G.score += pts;
+
+    // Score popup
+    let firstMatch = matches[0].cells[0];
+    let px = GRID_X + firstMatch.c * CELL + CELL / 2;
+    let py = GRID_Y + firstMatch.r * CELL + CELL / 2;
+    G.scorePopups.push({
+        x: px, y: py, text: '+' + pts,
+        sub: G.currentCascade > 1 ? '🔥x' + G.currentCascade : '',
+        life: 45, vy: -1.5
+    });
+
+    // Particles
+    removedSet.forEach(key => {
+        let [r, c] = key.split(',').map(Number);
+        if (grid[r][c] >= 0) {
+            let color = CANDY_TYPES[grid[r][c]].color;
+            let cx = GRID_X + c * CELL + CELL / 2;
+            let cy = GRID_Y + r * CELL + CELL / 2;
+            for (let i = 0; i < 6; i++) {
+                let a = Math.random() * Math.PI * 2;
+                G.particles.push({
+                    x: cx, y: cy,
+                    vx: Math.cos(a) * (2 + Math.random() * 3),
+                    vy: Math.sin(a) * (2 + Math.random() * 3),
+                    life: 20 + Math.random() * 15,
+                    maxL: 35, size: 4 + Math.random() * 4,
+                    color
+                });
+            }
+        }
+    });
+
+    // Remove matched candies
+    removedSet.forEach(key => {
+        let [r, c] = key.split(',').map(Number);
+        grid[r][c] = -1;
+        special[r][c] = 0;
+        animGrid[r][c] = { x: 0, y: 0, scale: 0, alpha: 0 };
+    });
+
+    // Drop & fill after delay
+    setTimeout(() => {
+        dropCandies();
+        fillBoard();
+        setTimeout(() => processMatches(), 350);
+    }, 300);
+}
+
+function activateSpecial(r, c, removedSet) {
+    let sp = special[r][c];
+    if (sp === 1) { // Striped H - clear row
+        for (let cc = 0; cc < COLS; cc++) removedSet.add(r + ',' + cc);
+    } else if (sp === 2) { // Striped V - clear column
+        for (let rr = 0; rr < ROWS; rr++) removedSet.add(rr + ',' + c);
+    } else if (sp === 3) { // Wrapped - 3x3
+        for (let dr = -1; dr <= 1; dr++)
+            for (let dc = -1; dc <= 1; dc++)
+                if (r + dr >= 0 && r + dr < ROWS && c + dc >= 0 && c + dc < COLS)
+                    removedSet.add((r + dr) + ',' + (c + dc));
+    } else if (sp === 4) { // Color bomb - clear all of a color
+        let t = grid[r][c];
+        for (let rr = 0; rr < ROWS; rr++)
+            for (let cc = 0; cc < COLS; cc++)
+                if (grid[rr][cc] === t) removedSet.add(rr + ',' + cc);
+    }
+    G.score += 200;
+}
+
+function dropCandies() {
+    for (let c = 0; c < COLS; c++) {
+        let empty = 0;
+        for (let r = ROWS - 1; r >= 0; r--) {
+            if (grid[r][c] < 0) {
+                empty++;
+            } else if (empty > 0) {
+                grid[r + empty][c] = grid[r][c];
+                special[r + empty][c] = special[r][c];
+                grid[r][c] = -1;
+                special[r][c] = 0;
+                animGrid[r + empty][c] = { x: 0, y: -empty * CELL, scale: 1, alpha: 1 };
+            }
+        }
+    }
+}
+
+function fillBoard() {
+    for (let c = 0; c < COLS; c++) {
+        let empty = 0;
+        for (let r = 0; r < ROWS; r++) {
+            if (grid[r][c] < 0) {
+                grid[r][c] = randCandy();
+                special[r][c] = 0;
+                empty++;
+                animGrid[r][c] = { x: 0, y: -(empty + 1) * CELL, scale: 1, alpha: 1 };
+            }
+        }
+    }
+}
+
+function hasValidMoves() {
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (c < COLS - 1) {
+                swap(r, c, r, c + 1);
+                if (findMatches().length > 0) { swap(r, c, r, c + 1); return true; }
+                swap(r, c, r, c + 1);
+            }
+            if (r < ROWS - 1) {
+                swap(r, c, r + 1, c);
+                if (findMatches().length > 0) { swap(r, c, r + 1, c); return true; }
+                swap(r, c, r + 1, c);
+            }
+        }
+    }
+    return false;
+}
+
+function shuffleBoard() {
+    for (let r = 0; r < ROWS; r++)
+        for (let c = 0; c < COLS; c++) {
+            let rr = Math.floor(Math.random() * ROWS);
+            let cc = Math.floor(Math.random() * COLS);
+            [grid[r][c], grid[rr][cc]] = [grid[rr][cc], grid[r][c]];
+            [special[r][c], special[rr][cc]] = [special[rr][cc], special[r][c]];
+        }
+    // Remove accidental matches
+    let safe = 0;
+    while (findMatches().length > 0 && safe < 50) {
+        for (let r = 0; r < ROWS; r++)
+            for (let c = 0; c < COLS; c++)
+                if (Math.random() < 0.3) grid[r][c] = randCandy();
+        safe++;
+    }
+    showToast('🔀 Board Shuffled!');
+}
+
+function swap(r1, c1, r2, c2) {
+    [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
+    [special[r1][c1], special[r2][c2]] = [special[r2][c2], special[r1][c1]];
+}
+
+// ========== INPUT ==========
+let touchStartR = -1, touchStartC = -1;
+let touchStartX = 0, touchStartY = 0;
+let dragging = false;
+
+function getCellFromPos(x, y) {
+    let c = Math.floor((x - GRID_X) / CELL);
+    let r = Math.floor((y - GRID_Y) / CELL);
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    return { r, c };
+}
+
+canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    let rect = canvas.getBoundingClientRect();
+    let x = e.touches[0].clientX - rect.left;
+    let y = e.touches[0].clientY - rect.top;
+    handleStart(x, y);
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    let rect = canvas.getBoundingClientRect();
+    let x = e.touches[0].clientX - rect.left;
+    let y = e.touches[0].clientY - rect.top;
+    handleMove(x, y);
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+    e.preventDefault();
+    dragging = false;
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+    let rect = canvas.getBoundingClientRect();
+    handleStart(e.clientX - rect.left, e.clientY - rect.top);
+});
+canvas.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    let rect = canvas.getBoundingClientRect();
+    handleMove(e.clientX - rect.left, e.clientY - rect.top);
+});
+canvas.addEventListener('mouseup', () => { dragging = false; });
+
+document.body.addEventListener('touchstart', e => {
+    if (e.target === canvas) e.preventDefault();
+}, { passive: false });
+document.body.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+function handleStart(x, y) {
+    if (!G.running || G.animating) return;
+    let cell = getCellFromPos(x, y);
+    if (!cell) return;
+
+    // Booster mode
+    if (G.boosterMode === 'hammer') {
+        boosters.hammer--;
+        saveData(); updateBoosterUI();
+        grid[cell.r][cell.c] = -1;
+        special[cell.r][cell.c] = 0;
+        let cx = GRID_X + cell.c * CELL + CELL / 2;
+        let cy = GRID_Y + cell.r * CELL + CELL / 2;
+        for (let i = 0; i < 10; i++) {
+            let a = Math.random() * Math.PI * 2;
+            G.particles.push({
+                x: cx, y: cy,
+                vx: Math.cos(a) * 4, vy: Math.sin(a) * 4,
+                life: 20, maxL: 20, size: 5, color: '#ffd93d'
+            });
+        }
+        G.boosterMode = null;
+        setTimeout(() => { dropCandies(); fillBoard(); setTimeout(() => processMatches(), 350); }, 200);
+        return;
+    }
+    if (G.boosterMode === 'bomb') {
+        boosters.bomb--;
+        saveData(); updateBoosterUI();
+        let removedSet = new Set();
+        for (let dr = -1; dr <= 1; dr++)
+            for (let dc = -1; dc <= 1; dc++) {
+                let rr = cell.r + dr, cc = cell.c + dc;
+                if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+                    removedSet.add(rr + ',' + cc);
+                    grid[rr][cc] = -1;
+                    special[rr][cc] = 0;
+                }
+            }
+        let cx = GRID_X + cell.c * CELL + CELL / 2;
+        let cy = GRID_Y + cell.r * CELL + CELL / 2;
+        for (let i = 0; i < 20; i++) {
+            let a = Math.random() * Math.PI * 2;
+            G.particles.push({
+                x: cx, y: cy,
+                vx: Math.cos(a) * 5, vy: Math.sin(a) * 5,
+                life: 25, maxL: 25, size: 6, color: '#ff6600'
+            });
+        }
+        G.score += 300;
+        G.boosterMode = null;
+        setTimeout(() => { dropCandies(); fillBoard(); setTimeout(() => processMatches(), 350); }, 300);
+        return;
+    }
+
+    touchStartR = cell.r;
+    touchStartC = cell.c;
+    touchStartX = x;
+    touchStartY = y;
+    dragging = true;
+
+    G.selectedR = cell.r;
+    G.selectedC = cell.c;
+}
+
+function handleMove(x, y) {
+    if (!dragging || !G.running || G.animating) return;
+    let dx = x - touchStartX;
+    let dy = y - touchStartY;
+    let dist = Math.hypot(dx, dy);
+
+    if (dist > CELL * 0.3) {
+        dragging = false;
+        let tr = touchStartR, tc = touchStartC;
+        let nr = tr, nc = tc;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            nc = dx > 0 ? tc + 1 : tc - 1;
+        } else {
+            nr = dy > 0 ? tr + 1 : tr - 1;
+        }
+
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            trySwap(tr, tc, nr, nc);
+        }
+    }
+}
+
+function trySwap(r1, c1, r2, c2) {
+    G.animating = true;
+    G.selectedR = -1;
+
+    swap(r1, c1, r2, c2);
+
+    if (findMatches().length > 0) {
+        G.moves--;
+        animGrid[r1][c1] = { x: (c2 - c1) * CELL, y: (r2 - r1) * CELL, scale: 1, alpha: 1 };
+        animGrid[r2][c2] = { x: (c1 - c2) * CELL, y: (r1 - r2) * CELL, scale: 1, alpha: 1 };
+        setTimeout(() => processMatches(), 250);
+    } else {
+        // Invalid swap - swap back
+        swap(r1, c1, r2, c2);
+        G.animating = false;
+    }
+}
+
+// ========== DRAW ==========
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Background
+    let bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, '#2d1b69');
+    bg.addColorStop(1, '#1a0a2e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // HUD
+    drawHUD();
+
+    // Grid background
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    roundRect(GRID_X - 4, GRID_Y - 4, GW + 8, GH + 8, 10, true);
+
+    // Grid cells
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            let x = GRID_X + c * CELL;
+            let y = GRID_Y + r * CELL;
+
+            // Cell bg
+            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)';
+            ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+        }
+    }
+
+    // Selected cell glow
+    if (G.selectedR >= 0) {
+        let sx = GRID_X + G.selectedC * CELL;
+        let sy = GRID_Y + G.selectedR * CELL;
+        ctx.strokeStyle = '#ffd93d';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 2, sy + 2, CELL - 4, CELL - 4);
+    }
+
+    // Candies
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (grid[r][c] < 0) continue;
+
+            let anim = animGrid[r][c];
+            // Animate towards 0
+            anim.x *= 0.7;
+            anim.y *= 0.7;
+            if (anim.scale < 1) anim.scale += (1 - anim.scale) * 0.2;
+            if (anim.alpha < 1) anim.alpha += (1 - anim.alpha) * 0.2;
+
+            let cx = GRID_X + c * CELL + CELL / 2 + anim.x;
+            let cy = GRID_Y + r * CELL + CELL / 2 + anim.y;
+
+            ctx.save();
+            ctx.globalAlpha = anim.alpha;
+            ctx.translate(cx, cy);
+            ctx.scale(anim.scale, anim.scale);
+
+            let candy = CANDY_TYPES[grid[r][c]];
+            let radius = CELL * 0.38;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.arc(2, 3, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Candy body
+            let grad = ctx.createRadialGradient(-3, -3, 2, 0, 0, radius);
+            grad.addColorStop(0, lighten(candy.color, 40));
+            grad.addColorStop(0.7, candy.color);
+            grad.addColorStop(1, darken(candy.color, 30));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Shine
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.beginPath();
+            ctx.arc(-radius * 0.25, -radius * 0.25, radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Special indicator
+            let sp = special[r][c];
+            if (sp === 1 || sp === 2) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+                ctx.lineWidth = 2;
+                if (sp === 1) { // H stripe
+                    ctx.beginPath(); ctx.moveTo(-radius, 0); ctx.lineTo(radius, 0); ctx.stroke();
+                } else { // V stripe
+                    ctx.beginPath(); ctx.moveTo(0, -radius); ctx.lineTo(0, radius); ctx.stroke();
+                }
+            }
+            if (sp === 3) { // Wrapped
+                ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-radius * 0.6, -radius * 0.6, radius * 1.2, radius * 1.2);
+            }
+            if (sp === 4) { // Color bomb
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                let t = Date.now() * 0.003;
+                for (let i = 0; i < 5; i++) {
+                    let a = t + i * Math.PI * 2 / 5;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * radius * 0.5, Math.sin(a) * radius * 0.5, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.restore();
+        }
+    }
+
+    // Particles
+    G.particles = G.particles.filter(p => {
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.1;
+        p.vx *= 0.96;
+        p.life--;
+        let a = p.life / p.maxL;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
+        ctx.fill();
+        return p.life > 0;
+    });
+    ctx.globalAlpha = 1;
+
+    // Score popups
+    G.scorePopups = G.scorePopups.filter(s => {
+        s.y += s.vy;
+        s.life--;
+        let a = Math.min(1, s.life / 15);
+        ctx.font = `bold ${Math.min(22, CELL * 0.45)}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(255,217,61,${a})`;
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 3;
+        ctx.fillText(s.text, s.x, s.y);
+        if (s.sub) {
+            ctx.font = `bold ${Math.min(16, CELL * 0.3)}px Arial`;
+            ctx.fillStyle = `rgba(255,100,50,${a})`;
+            ctx.fillText(s.sub, s.x, s.y + 18);
+        }
+        ctx.shadowBlur = 0;
+        return s.life > 0;
+    });
+
+    // Booster mode indicator
+    if (G.boosterMode) {
+        ctx.fillStyle = 'rgba(255,217,61,0.15)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = 'bold 14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffd93d';
+        ctx.fillText(G.boosterMode === 'hammer' ? '🔨 कैंडी पर टैप करो!' : '💣 कहीं भी टैप करो!',
+            canvas.width / 2, GRID_Y - 10);
+    }
+}
+
+function drawHUD() {
+    let y = 5;
+    let midX = canvas.width / 2;
+
+    // Level
+    ctx.font = `bold ${Math.min(16, CELL * 0.35)}px Arial`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText(`Level ${G.level}`, 10, y + 15);
+
+    // Score
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd93d';
+    ctx.font = `bold ${Math.min(20, CELL * 0.4)}px Arial`;
+    ctx.fillText(`🏆 ${G.score}`, midX, y + 15);
+
+    // Moves
+    ctx.textAlign = 'right';
+    ctx.fillStyle = G.moves <= 5 ? '#ff4444' : '#fff';
+    ctx.font = `bold ${Math.min(16, CELL * 0.35)}px Arial`;
+    ctx.fillText(`🔄 ${G.moves}`, canvas.width - 10, y + 15);
+
+    // Progress bar
+    let barX = 10, barY = y + 25, barW = canvas.width - 20, barH = 10;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    roundRect(barX, barY, barW, barH, 5, true);
+
+    let progress = Math.min(1, G.score / G.target);
+    let barGrad = ctx.createLinearGradient(barX, 0, barX + barW * progress, 0);
+    barGrad.addColorStop(0, '#6bcb77');
+    barGrad.addColorStop(1, '#ffd93d');
+    ctx.fillStyle = barGrad;
+    roundRect(barX, barY, barW * progress, barH, 5, true);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1;
+    roundRect(barX, barY, barW, barH, 5, false, true);
+
+    // Target marker
+    ctx.fillStyle = '#fff';
+    ctx.font = '8px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Target: ${G.target}`, midX, barY + barH + 10);
+
+    // Star thresholds
+    let starPositions = [1, 1.5, 2];
+    starPositions.forEach((mult, i) => {
+        let sx = barX + barW * Math.min(1, G.target * mult / (G.target * 2));
+        if (sx < barX + barW) {
+            ctx.fillStyle = G.score >= G.target * mult ? '#ffd93d' : '#555';
+            ctx.font = '10px Arial';
+            ctx.fillText('⭐', sx, barY - 3);
+        }
+    });
+
+    // Combo indicator
+    if (G.currentCascade > 1) {
+        ctx.font = `bold ${Math.min(18, CELL * 0.38)}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff6644';
+        ctx.fillText(`🔥 ${G.currentCascade}x CASCADE!`, midX, GRID_Y - 5);
+    }
+}
+
+// ========== HELPERS ==========
+function roundRect(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+}
+
+function lighten(hex, amt) {
+    let r = parseInt(hex.slice(1, 3), 16);
+    let g = parseInt(hex.slice(3, 5), 16);
+    let b = parseInt(hex.slice(5, 7), 16);
+    r = Math.min(255, r + amt);
+    g = Math.min(255, g + amt);
+    b = Math.min(255, b + amt);
+    return `rgb(${r},${g},${b})`;
+}
+
+function darken(hex, amt) {
+    let r = parseInt(hex.slice(1, 3), 16);
+    let g = parseInt(hex.slice(3, 5), 16);
+    let b = parseInt(hex.slice(5, 7), 16);
+    r = Math.max(0, r - amt);
+    g = Math.max(0, g - amt);
+    b = Math.max(0, b - amt);
+    return `rgb(${r},${g},${b})`;
+}
+
+// ========== GAME LOOP ==========
+function gameLoop() {
+    draw();
+    if (G.running) requestAnimationFrame(gameLoop);
+}
+
+// ========== INIT ==========
+updateCoinDisplay();
+buildLevelSelect();
+updateBoosterUI();
+
+// Animate start screen candies
+let startCandies = [];
+function animStart() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, '#2d1b69'); bg.addColorStop(1, '#1a0a2e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (Math.random() < 0.05) {
+        let candy = CANDY_TYPES[Math.floor(Math.random() * 6)];
+        startCandies.push({
+            x: Math.random() * canvas.width,
+            y: -20,
+            vy: 1 + Math.random() * 2,
+            size: 10 + Math.random() * 15,
+            color: candy.color,
+            rot: Math.random() * Math.PI * 2,
+            rotSpd: (Math.random() - 0.5) * 0.05
+        });
+    }
+
+    startCandies = startCandies.filter(c => {
+        c.y += c.vy;
+        c.rot += c.rotSpd;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, c.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return c.y < canvas.height + 30;
+    });
+    ctx.globalAlpha = 1;
+
+    if (!G.running) requestAnimationFrame(animStart);
+}
+animStart();
+</script>
+</body>
+</html>
